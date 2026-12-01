@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<!--
+  FitTrack : suivi entrainements + nutrition (PWA hors-ligne)
+  Cree par : Omar Perez
+  Genere le : 2026-07-12 15:31 UTC
+  v1.1 : 2026-12-01 22:45 UTC, synchronisation Obsidian (notes quotidiennes via GitHub)
+  Donnees stockees en local (localStorage), export/import JSON dans Reglages.
+-->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14161A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<title>FitTrack</title>
+<style>
+/* ================= BLOC PARAMETRABLE COULEURS ================= */
+:root{
+  --bg:#14161A;        /* fond page (caoutchouc salle)   */
+  --panel:#1D2026;     /* fond cartes                    */
+  --panel2:#262A32;    /* fond inputs / elements         */
+  --line:#31363F;      /* bordures                       */
+  --text:#F2EFE9;      /* texte (craie)                  */
+  --muted:#98A0AC;     /* texte secondaire               */
+  --red:#E8503A;       /* disque 25 kg : action / sport  */
+  --blue:#4C8DFF;      /* disque 20 kg : nutrition       */
+  --yellow:#F2B441;    /* disque 15 kg : records         */
+  --green:#46C177;     /* disque 10 kg : serie validee   */
+  --danger:#FF5D5D;
+}
+/* =============================================================== */
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html{font-size:16px}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+.mono{font-family:ui-monospace,"SF Mono","Roboto Mono",Menlo,monospace;font-variant-numeric:tabular-nums}
+header.top{position:sticky;top:0;z-index:6;display:flex;justify-content:space-between;align-items:baseline;padding:14px 16px 10px;background:linear-gradient(180deg,var(--bg) 70%,rgba(20,22,26,0));backdrop-filter:blur(6px)}
+.brand{font-weight:800;font-size:20px;letter-spacing:-.5px}
+.brand b{color:var(--red)}
+#topSub{font-size:12px;color:var(--muted)}
+main#view{padding:10px 14px 20px}
+h2.sec{font-size:11px;text-transform:uppercase;letter-spacing:.18em;color:var(--muted);margin:20px 2px 8px;font-weight:600}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+.wrap{flex-wrap:wrap}
+.btn{border:0;border-radius:11px;padding:12px 16px;font-size:15px;font-weight:600;background:var(--panel2);color:var(--text);cursor:pointer}
+.btn.acc{background:var(--red);color:#fff}
+.btn.blue{background:var(--blue);color:#fff}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--muted)}
+.btn.dgr{background:transparent;border:1px solid var(--line);color:var(--danger)}
+.btn.sm{padding:8px 12px;font-size:13px;border-radius:9px}
+.btn.full{width:100%;margin-top:8px}
+.icob{width:34px;height:34px;flex:none;border-radius:9px;display:flex;align-items:center;justify-content:center;background:var(--panel2);border:1px solid var(--line);color:var(--muted);cursor:pointer}
+.icob svg{width:16px;height:16px}
+input,select{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 12px;font-size:16px;width:100%;outline:none}
+input:focus,select:focus{border-color:var(--muted)}
+input.num{text-align:center;padding:9px 4px}
+label.fld{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+.setrow{display:grid;grid-template-columns:24px 1fr 1fr 46px;gap:8px;align-items:center;margin-bottom:6px}
+.setrow .idx{color:var(--muted);font-size:13px;text-align:center}
+.setrow.done input{border-color:var(--green);color:var(--green)}
+.check{height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.check svg{width:18px;height:18px}
+.check.on{background:var(--green);border-color:var(--green);color:#0B1510}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.chip{padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:13px;color:var(--muted);cursor:pointer}
+.chip.on{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:600}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(24,26,31,.96);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));backdrop-filter:blur(8px)}
+nav.bottom button{background:none;border:0;color:var(--muted);font-size:10px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0;cursor:pointer}
+nav.bottom button svg{width:21px;height:21px}
+nav.bottom button.on{color:var(--red)}
+.timerbar{position:fixed;left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:9;background:var(--panel2);border:1px solid var(--red);border-radius:14px;padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#tTime{font-size:34px;font-weight:800;letter-spacing:1px}
+.t-prog{height:6px;background:var(--panel);border-radius:3px;margin:8px 0}
+.t-prog div{height:100%;background:var(--red);border-radius:3px;width:100%;transition:width .2s linear}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:flex;align-items:flex-end}
+.modal{background:var(--panel);width:100%;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.modal h3{margin-bottom:10px;font-size:17px}
+.hidden{display:none!important}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{color:var(--muted);text-align:right;padding:8px 5px;cursor:pointer;user-select:none;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+th:first-child,td:first-child{text-align:left}
+td{padding:10px 5px;border-top:1px solid var(--line);text-align:right}
+.legend{display:flex;gap:14px;margin:2px 2px 8px;flex-wrap:wrap}
+.lg{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center;cursor:pointer}
+.lg i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.lg.off{opacity:.35;text-decoration:line-through}
+.ax{fill:var(--muted);font-size:10px}
+.tip{position:fixed;z-index:40;background:rgba(0,0,0,.85);color:#fff;padding:6px 10px;border-radius:8px;font-size:12px;pointer-events:none;max-width:220px}
+.bar{height:10px;background:var(--panel2);border-radius:5px;overflow:hidden;margin-top:4px}
+.bar div{height:100%;background:var(--blue);border-radius:5px}
+.bar.p div{background:var(--green)}
+.big{font-size:22px;font-weight:800}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.mb{margin-bottom:10px}
+.mt{margin-top:12px}
+.stat{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center}
+.stat .v{font-size:19px;font-weight:800}
+.stat .l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-top:2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pickitem{padding:12px 10px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.pickitem:active{background:var(--panel2)}
+.pgroup{font-size:11px;text-transform:uppercase;letter-spacing:.15em;color:var(--red);margin:14px 0 2px;font-weight:700}
+.jitem{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line);gap:8px}
+.empty{text-align:center;color:var(--muted);padding:26px 10px;font-size:14px;border:1px dashed var(--line);border-radius:14px}
+.chart svg{display:block}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">Fit<b>Track</b></div><div id="topSub"></div></header>
+<main id="view"></main>
+<div id="tip" class="tip hidden"></div>
+<div id="timerBar" class="timerbar hidden">
+  <div class="row"><div class="grow"><div class="small muted">Repos</div><div id="tTime" class="mono">2:00</div></div>
+  <button class="btn sm ghost" onclick="timerAdd(30)">+30 s</button>
+  <button class="btn sm" onclick="timerStop()">Passer</button></div>
+  <div class="t-prog"><div id="tFill"></div></div>
+</div>
+<div id="overlay" class="overlay hidden" onclick="overlayClick(event)"><div id="modal" class="modal" onclick="event.stopPropagation()"></div></div>
+<nav class="bottom">
+  <button data-v="train" onclick="go('train')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10v4M6.5 7.5v9M17.5 7.5v9M21 10v4M6.5 12h11"/></svg>Séance</button>
+  <button data-v="prog" onclick="go('prog')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M5.5 15.5l4.5-6 3 3.5 5.5-7"/></svg>Progrès</button>
+  <button data-v="nutri" onclick="go('nutri')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 3v6a2.5 2.5 0 0 0 5 0V3M9.5 3v18M17.5 3c-1.8 1.2-2.8 3.4-2.8 6.5h2.8V21"/></svg>Nutrition</button>
+  <button data-v="weight" onclick="go('weight')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 10.5a3.5 3.5 0 0 1 7 0M12 10.5l1.8-1.8"/></svg>Poids</button>
+  <button data-v="set" onclick="go('set')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9L19 19M19 5l-2.1 2.1M7.1 16.9L5 19"/></svg>Réglages</button>
+</nav>
+<script>
+"use strict";
+const LS='fittrack_v1';
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(n,d=0)=>Number(n||0).toLocaleString('fr-FR',{maximumFractionDigits:d});
+const frD=s=>s.slice(8,10)+'/'+s.slice(5,7);
+const frDY=s=>s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4);
+const shiftDay=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+
+const BODY_PARTS=['Pectoraux','Dos','Épaules','Jambes','Biceps','Triceps','Abdos'];
+const SEED_EXOS=[
+ ['Développé couché','Pectoraux'],['Développé incliné haltères','Pectoraux'],['Écarté poulie','Pectoraux'],['Dips','Pectoraux'],['Pompes','Pectoraux'],
+ ['Tractions','Dos'],['Rowing barre','Dos'],['Tirage vertical','Dos'],['Tirage horizontal','Dos'],['Soulevé de terre','Dos'],
+ ['Développé militaire','Épaules'],['Développé haltères assis','Épaules'],['Élévations latérales','Épaules'],['Oiseau','Épaules'],
+ ['Squat','Jambes'],['Presse à cuisses','Jambes'],['Fentes','Jambes'],['Leg curl','Jambes'],['Leg extension','Jambes'],['Mollets debout','Jambes'],['SDT jambes tendues','Jambes'],
+ ['Curl barre','Biceps'],['Curl haltères','Biceps'],['Curl marteau','Biceps'],
+ ['Extension poulie','Triceps'],['Barre au front','Triceps'],['Extension nuque haltère','Triceps'],
+ ['Crunch','Abdos'],['Gainage (sec)','Abdos'],['Relevés de jambes','Abdos']
+];
+const SEED_FOODS=[
+ {name:'Oeuf',k:143,p:13,c:0.7,f:9.9,u:55},
+ {name:'Thon au naturel',k:116,p:26,c:0,f:1},
+ {name:'Sardines (boîte, égouttées)',k:208,p:25,c:0,f:11.5},
+ {name:'Pâtes (sèches)',k:360,p:12,c:72,f:1.5},
+ {name:'Couscous (sec)',k:376,p:13,c:73,f:0.6},
+ {name:'Avoine (flocons)',k:380,p:13.5,c:60,f:7},
+ {name:'Lait demi-écrémé',k:47,p:3.3,c:4.8,f:1.6},
+ {name:'Boeuf haché 5%',k:130,p:21,c:0,f:5},
+ {name:'Poulet (filet)',k:110,p:23,c:0,f:1.5},
+ {name:'Riz blanc (sec)',k:355,p:7,c:78,f:0.6},
+ {name:'Saumon',k:200,p:20,c:0,f:13},
+ {name:'Fromage blanc 0%',k:45,p:7.5,c:4,f:0.2},
+ {name:'Yaourt nature',k:60,p:4,c:5,f:3,u:125},
+ {name:'Banane',k:90,p:1,c:20,f:0.3,u:120},
+ {name:'Pomme',k:52,p:0.3,c:12,f:0.2,u:150},
+ {name:'Pain complet',k:250,p:9,c:45,f:3.5},
+ {name:'Lentilles (sèches)',k:340,p:25,c:50,f:1.5},
+ {name:'Amandes',k:600,p:21,c:10,f:52},
+ {name:'Huile d\'olive',k:900,p:0,c:0,f:100},
+ {name:'Miel',k:320,p:0.3,c:80,f:0}
+];
+function defaultDB(){
+ return {
+  ver:1,
+  settings:{rest:120,sound:true,vibe:true,sex:'M',age:30,height:175,activity:1.55,kcalTarget:0,protTarget:0},
+  exercises:SEED_EXOS.map(e=>({id:uid(),name:e[0],part:e[1]})),
+  templates:[],sessions:[],activeSession:null,weights:[],
+  foods:SEED_FOODS.map(f=>({id:uid(),...f})),
+  meals:[],journal:{}
+ };
+}
+function load(){try{const r=localStorage.getItem(LS);if(r)return JSON.parse(r);}catch(e){}return defaultDB();}
+function save(){try{localStorage.setItem(LS,JSON.stringify(DB));}catch(e){alert('Erreur de sauvegarde locale');}}
+let DB=load();
+
+const UI={view:'train',nutri:'journal',progExo:null,period:'3M',jd:todayStr(),foodSort:{key:'name',dir:1},chartHidden:{}};
+const exoById=id=>DB.exercises.find(e=>e.id===id);
+const foodById=id=>DB.foods.find(f=>f.id===id);
+const mealById=id=>DB.meals.find(m=>m.id===id);
+const $=s=>document.querySelector(s);
+
+const IC={
+ trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V5h6v2M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg>',
+ edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/></svg>',
+ check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>',
+ x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+};
+
+function go(v){UI.view=v;render();}
+function render(){
+ document.querySelectorAll('nav.bottom button').forEach(b=>b.classList.toggle('on',b.dataset.v===UI.view));
+ const el=$('#view');
+ $('#topSub').textContent=frDY(todayStr());
+ if(UI.view==='train')renderTrain(el);
+ else if(UI.view==='prog')renderProg(el);
+ else if(UI.view==='nutri')renderNutri(el);
+ else if(UI.view==='weight')renderWeight(el);
+ else renderSettings(el);
+ window.scrollTo(0,0);
+}
+</script>
+<script>
+"use strict";
+/* ===================== ENTRAINEMENT ===================== */
+function sessionVolume(s){let v=0;s.entries.forEach(e=>e.sets.forEach(x=>{if(x.done&&x.w>0&&x.r>0)v+=x.w*x.r;}));return v;}
+function lastSets(exId){
+ const ss=[...DB.sessions].sort((a,b)=>b.date.localeCompare(a.date));
+ for(const s of ss){const en=s.entries.find(e=>e.exerciseId===exId);
+  if(en){const d=en.sets.filter(x=>x.done&&x.w>0);if(d.length)return d;}}
+ return null;
+}
+function renderTrain(el){
+ if(DB.activeSession)return renderSession(el);
+ let h='<div class="row"><button class="btn acc grow" onclick="openTplEditor()">Nouvelle séance type</button><button class="btn ghost" onclick="startFree()">Séance libre</button></div>';
+ h+='<h2 class="sec">Séances types</h2>';
+ if(!DB.templates.length)h+='<div class="empty">Crée une séance type (ex. Push, Pull, Legs) composée de tes exercices, puis lance-la en un clic.</div>';
+ DB.templates.forEach(t=>{
+  h+=`<div class="card row"><div class="grow"><b>${esc(t.name)}</b><div class="small muted">${t.exercises.map(x=>esc((exoById(x.exerciseId)||{}).name||'?')).join(' · ')}</div></div>
+  <button class="icob" onclick="openTplEditor('${t.id}')">${IC.edit}</button>
+  <button class="icob" onclick="delTemplate('${t.id}')">${IC.trash}</button>
+  <button class="btn sm acc" onclick="startFromTemplate('${t.id}')">Go</button></div>`;
+ });
+ h+='<h2 class="sec">Historique</h2>';
+ const hist=[...DB.sessions].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30);
+ if(!hist.length)h+='<div class="empty">Aucune séance enregistrée pour le moment.</div>';
+ hist.forEach(s=>{
+  h+=`<div class="card row" onclick="viewSession('${s.id}')"><div class="grow"><b>${esc(s.name)}</b><div class="small muted">${frDY(s.date)} · ${s.entries.length} exercice(s)</div></div>
+  <div class="mono" style="color:var(--yellow);font-weight:700">${fmt(sessionVolume(s))} kg</div></div>`;
+ });
+ el.innerHTML=h;
+}
+function viewSession(id){
+ const s=DB.sessions.find(x=>x.id===id);if(!s)return;
+ let h=`<h3>${esc(s.name)} — ${frDY(s.date)}</h3>`;
+ s.entries.forEach(e=>{
+  const ex=exoById(e.exerciseId);
+  const sets=e.sets.filter(x=>x.done&&x.w>0).map(x=>fmt(x.w,1)+' kg × '+x.r).join('  ·  ');
+  h+=`<div class="mb"><b>${esc(ex?ex.name:'?')}</b><div class="small muted mono">${sets||'aucune série validée'}</div></div>`;
+ });
+ h+=`<div class="row mt"><div class="grow muted small">Volume total</div><div class="mono" style="color:var(--yellow);font-weight:800">${fmt(sessionVolume(s))} kg</div></div>`;
+ h+=`<button class="btn dgr full" onclick="delSession('${s.id}')">Supprimer cette séance</button>
+     <button class="btn full" onclick="closeModal()">Fermer</button>`;
+ openModal(h);
+}
+function delSession(id){if(!confirm('Supprimer cette séance ?'))return;DB.sessions=DB.sessions.filter(s=>s.id!==id);save();closeModal();render();}
+
+/* --- seances types --- */
+let editingTpl=null;
+function openTplEditor(id){
+ const t=id?DB.templates.find(x=>x.id===id):null;
+ editingTpl=t?JSON.parse(JSON.stringify(t)):{id:null,name:'',exercises:[]};
+ drawTplEditor();
+}
+function drawTplEditor(){
+ let h=`<h3>${editingTpl.id?'Modifier':'Nouvelle'} séance type</h3>
+ <label class="fld">Nom</label><input id="tplName" value="${esc(editingTpl.name)}" placeholder="Ex. Push, Pull, Legs...">
+ <label class="fld">Exercices (nb de séries par défaut)</label>`;
+ if(!editingTpl.exercises.length)h+='<div class="empty small">Aucun exercice pour l\'instant.</div>';
+ editingTpl.exercises.forEach((x,i)=>{
+  const ex=exoById(x.exerciseId);
+  h+=`<div class="row mb"><div class="grow">${esc(ex?ex.name:'?')}<div class="small muted">${esc(ex?ex.part:'')}</div></div>
+   <button class="icob" onclick="tplSets(${i},-1)">−</button><div class="mono" style="width:22px;text-align:center">${x.sets}</div><button class="icob" onclick="tplSets(${i},1)">+</button>
+   <button class="icob" onclick="tplRemove(${i})">${IC.x}</button></div>`;
+ });
+ h+=`<button class="btn ghost full" onclick="tplAddExo()">+ Ajouter un exercice</button>
+ <button class="btn acc full" onclick="saveTemplate()">Enregistrer</button>
+ <button class="btn full" onclick="closeModal()">Annuler</button>`;
+ openModal(h);
+}
+function tplSets(i,d){editingTpl.exercises[i].sets=Math.max(1,editingTpl.exercises[i].sets+d);editingTpl.name=$('#tplName').value;drawTplEditor();}
+function tplRemove(i){editingTpl.name=$('#tplName').value;editingTpl.exercises.splice(i,1);drawTplEditor();}
+function tplAddExo(){editingTpl.name=$('#tplName').value;openPicker('exo',id=>{editingTpl.exercises.push({exerciseId:id,sets:3});drawTplEditor();});}
+function saveTemplate(){
+ editingTpl.name=$('#tplName').value.trim();
+ if(!editingTpl.name)return alert('Donne un nom à la séance.');
+ if(!editingTpl.exercises.length)return alert('Ajoute au moins un exercice.');
+ if(editingTpl.id){const i=DB.templates.findIndex(t=>t.id===editingTpl.id);DB.templates[i]=editingTpl;}
+ else{editingTpl.id=uid();DB.templates.push(editingTpl);}
+ save();closeModal();render();
+}
+function delTemplate(id){if(!confirm('Supprimer cette séance type ?'))return;DB.templates=DB.templates.filter(t=>t.id!==id);save();render();}
+
+/* --- session active --- */
+function newEntry(exId,nSets){
+ const prev=lastSets(exId);
+ const sets=prev?prev.map(s=>({w:s.w,r:s.r,done:false})):Array.from({length:nSets||3},()=>({w:'',r:'',done:false}));
+ return {exerciseId:exId,sets};
+}
+function startFromTemplate(id){
+ const t=DB.templates.find(x=>x.id===id);if(!t)return;
+ DB.activeSession={id:uid(),date:todayStr(),name:t.name,entries:t.exercises.map(x=>newEntry(x.exerciseId,x.sets))};
+ save();wakeLock();render();
+}
+function startFree(){DB.activeSession={id:uid(),date:todayStr(),name:'Séance libre',entries:[]};save();wakeLock();render();}
+function wakeLock(){try{navigator.wakeLock&&navigator.wakeLock.request('screen');}catch(e){}}
+function renderSession(el){
+ const s=DB.activeSession;
+ let h=`<div class="row mb"><div class="grow"><div class="big">${esc(s.name)}</div><div class="small muted">${frDY(s.date)} · valide une série pour lancer le repos (${fmt(DB.settings.rest)} s)</div></div></div>`;
+ s.entries.forEach((e,ei)=>{
+  const ex=exoById(e.exerciseId);
+  const prev=lastSets(e.exerciseId);
+  h+=`<div class="card"><div class="row mb"><div class="grow"><b>${esc(ex?ex.name:'?')}</b>
+   ${prev?`<div class="small muted mono">Dernier : ${prev.map(x=>fmt(x.w,1)+'×'+x.r).join('  ')}</div>`:''}</div>
+   <button class="icob" onclick="removeEntry(${ei})">${IC.x}</button></div>
+   <div class="setrow small muted"><div class="idx">#</div><div style="text-align:center">kg</div><div style="text-align:center">reps</div><div></div></div>`;
+  e.sets.forEach((st,si)=>{
+   h+=`<div class="setrow ${st.done?'done':''}">
+    <div class="idx mono">${si+1}</div>
+    <input class="num mono" inputmode="decimal" id="w-${ei}-${si}" value="${st.w===''?'':st.w}" placeholder="0" oninput="saveSetInput(${ei},${si})">
+    <input class="num mono" inputmode="numeric" id="r-${ei}-${si}" value="${st.r===''?'':st.r}" placeholder="0" oninput="saveSetInput(${ei},${si})">
+    <button class="check ${st.done?'on':''}" onclick="validateSet(${ei},${si})">${IC.check}</button></div>`;
+  });
+  h+=`<button class="btn ghost sm full" onclick="addSetRow(${ei})">+ série</button></div>`;
+ });
+ h+=`<button class="btn ghost full" onclick="sessAddExo()">+ Ajouter un exercice</button>
+ <button class="btn acc full" onclick="finishSession()">Terminer la séance</button>
+ <button class="btn dgr full" onclick="cancelSession()">Annuler la séance</button>`;
+ el.innerHTML=h;
+}
+function readSet(ei,si){
+ const w=parseFloat(String($('#w-'+ei+'-'+si).value).replace(',','.'));
+ const r=parseInt($('#r-'+ei+'-'+si).value,10);
+ return {w:isNaN(w)?'':w,r:isNaN(r)?'':r};
+}
+function saveSetInput(ei,si){
+ const v=readSet(ei,si);const st=DB.activeSession.entries[ei].sets[si];
+ st.w=v.w;st.r=v.r;save();
+}
+function validateSet(ei,si){
+ const st=DB.activeSession.entries[ei].sets[si];
+ const v=readSet(ei,si);st.w=v.w;st.r=v.r;
+ if(!st.done){
+  if(st.w===''||st.r===''){alert('Renseigne le poids et les répétitions.');return;}
+  st.done=true;startRest();
+ }else{st.done=false;}
+ save();renderSession($('#view'));
+}
+function addSetRow(ei){
+ const sets=DB.activeSession.entries[ei].sets;
+ const last=sets[sets.length-1];
+ sets.push({w:last?last.w:'',r:last?last.r:'',done:false});
+ save();renderSession($('#view'));
+}
+function removeEntry(ei){if(!confirm('Retirer cet exercice de la séance ?'))return;DB.activeSession.entries.splice(ei,1);save();renderSession($('#view'));}
+function sessAddExo(){openPicker('exo',id=>{DB.activeSession.entries.push(newEntry(id,3));save();renderSession($('#view'));});}
+function finishSession(){
+ const s=DB.activeSession;
+ const any=s.entries.some(e=>e.sets.some(x=>x.done&&x.w>0));
+ if(!any&&!confirm('Aucune série validée. Terminer quand même ?'))return;
+ DB.sessions.push(s);DB.activeSession=null;timerStop();save();render();obsQueue(s.date);
+}
+function cancelSession(){if(!confirm('Abandonner la séance ? Les données de la séance seront perdues.'))return;DB.activeSession=null;timerStop();save();render();}
+
+/* ===================== TIMER DE REPOS ===================== */
+const T={end:0,total:0,int:null};
+function startRest(){
+ T.total=Math.max(5,Number(DB.settings.rest)||120);
+ T.end=Date.now()+T.total*1000;
+ $('#timerBar').classList.remove('hidden');
+ if(T.int)clearInterval(T.int);
+ T.int=setInterval(tick,200);tick();
+}
+function tick(){
+ const left=Math.ceil((T.end-Date.now())/1000);
+ if(left<=0){finishRest();return;}
+ $('#tTime').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+ $('#tFill').style.width=Math.max(0,left/T.total*100)+'%';
+}
+function finishRest(){
+ clearInterval(T.int);T.int=null;
+ $('#tTime').textContent='Go !';$('#tFill').style.width='0%';
+ beep();vibe();
+ setTimeout(()=>$('#timerBar').classList.add('hidden'),1500);
+}
+function timerAdd(s){T.end+=s*1000;T.total+=s;tick();}
+function timerStop(){if(T.int){clearInterval(T.int);T.int=null;}$('#timerBar').classList.add('hidden');}
+function beep(){
+ if(!DB.settings.sound)return;
+ try{
+  const a=new (window.AudioContext||window.webkitAudioContext)();
+  [0,0.25,0.5].forEach(t0=>{
+   const o=a.createOscillator(),g=a.createGain();
+   o.connect(g);g.connect(a.destination);
+   o.frequency.value=880;g.gain.setValueAtTime(0.25,a.currentTime+t0);
+   g.gain.exponentialRampToValueAtTime(0.001,a.currentTime+t0+0.2);
+   o.start(a.currentTime+t0);o.stop(a.currentTime+t0+0.22);
+  });
+ }catch(e){}
+}
+function vibe(){if(DB.settings.vibe&&navigator.vibrate)navigator.vibrate([300,120,300]);}
+</script>
+<script>
+"use strict";
+/* ===================== GRAPHIQUES SVG ===================== */
+const CHARTS={};
+function chart(cid,series,opts={}){CHARTS[cid]={series,opts};requestAnimationFrame(()=>drawChart(cid));return `<div class="chart" id="${cid}"></div>`;}
+function tgl(cid,name){const h=UI.chartHidden[cid]||(UI.chartHidden[cid]={});h[name]=!h[name];drawChart(cid);}
+function axRange(vis,axis,zero){
+ let mn=Infinity,mx=-Infinity;
+ vis.filter(s=>(s.axis||'L')===axis).forEach(s=>s.pts.forEach(p=>{mn=Math.min(mn,p.y);mx=Math.max(mx,p.y);}));
+ if(mn===Infinity)return null;
+ if(zero)mn=0;
+ let sp=mx-mn;if(sp<=0)sp=Math.abs(mx)||1;
+ mx+=sp*0.08;if(!zero)mn-=sp*0.08;
+ if(mn===mx){mn-=1;mx+=1;}
+ return {mn,mx};
+}
+function drawChart(cid){
+ const C=CHARTS[cid];if(!C)return;
+ const el=document.getElementById(cid);if(!el)return;
+ const hid=UI.chartHidden[cid]||{};
+ const legend='<div class="legend">'+C.series.map(s=>`<span class="lg ${hid[s.name]?'off':''}" onclick="tgl('${cid}','${s.name.replace(/'/g,"\\'")}')"><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')+'</div>';
+ const vis=C.series.filter(s=>!hid[s.name]&&s.pts.length);
+ if(!vis.length){el.innerHTML=legend+'<div class="empty small">Aucune donnée sur la période</div>';return;}
+ const W=el.clientWidth||330,H=C.opts.h||230;
+ const dual=C.series.some(s=>s.axis==='R');
+ const pl=46,pr=dual?46:14,pt=10,pb=24;
+ let xmin=Infinity,xmax=-Infinity;
+ vis.forEach(s=>s.pts.forEach(p=>{xmin=Math.min(xmin,p.x);xmax=Math.max(xmax,p.x);}));
+ if(xmin===xmax){xmin-=43200000;xmax+=43200000;}
+ const AL=axRange(vis,'L',!!C.opts.zero),AR=axRange(vis,'R',false);
+ const sx=x=>pl+(x-xmin)/(xmax-xmin)*(W-pl-pr);
+ const sy=(y,a)=>H-pb-(y-a.mn)/(a.mx-a.mn)*(H-pt-pb);
+ let g='';
+ for(let i=0;i<=3;i++){
+  const yy=pt+(H-pt-pb)*i/3;
+  g+=`<line x1="${pl}" x2="${W-pr}" y1="${yy}" y2="${yy}" stroke="#2A2F38"/>`;
+  if(AL){const v=AL.mx-(AL.mx-AL.mn)*i/3;g+=`<text x="${pl-6}" y="${yy+4}" text-anchor="end" class="ax">${fmt(v)}</text>`;}
+  if(AR){const v=AR.mx-(AR.mx-AR.mn)*i/3;g+=`<text x="${W-pr+6}" y="${yy+4}" class="ax">${fmt(v)}</text>`;}
+ }
+ for(let i=0;i<=3;i++){
+  const xv=xmin+(xmax-xmin)*i/3,d=new Date(xv);
+  const ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  g+=`<text x="${sx(xv)}" y="${H-6}" text-anchor="middle" class="ax">${frD(ds)}</text>`;
+ }
+ vis.forEach(s=>{
+  const a=(s.axis==='R')?AR:AL;
+  const pth=s.pts.map((p,i)=>(i?'L':'M')+sx(p.x).toFixed(1)+' '+sy(p.y,a).toFixed(1)).join(' ');
+  g+=`<path d="${pth}" fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round"/>`;
+  s.pts.forEach(p=>{
+   const d=new Date(p.x);
+   const ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+   g+=`<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y,a).toFixed(1)}" r="4.5" fill="${s.color}" stroke="#14161A" stroke-width="1.5" data-tip="${esc(s.name)} : ${fmt(p.y,1)}${s.unit||''} — ${frDY(ds)}"/>`;
+  });
+ });
+ el.innerHTML=legend+`<svg width="${W}" height="${H}" style="touch-action:pan-y">${g}</svg>`;
+}
+function periodCut(){
+ const days={'1M':31,'3M':92,'6M':183,'1A':366};
+ if(UI.period==='Tout')return 0;
+ return Date.now()-(days[UI.period]||92)*86400000;
+}
+function periodChips(){
+ return '<div class="chips">'+['1M','3M','6M','1A','Tout'].map(p=>`<span class="chip ${UI.period===p?'on':''}" onclick="UI.period='${p}';render()">${p}</span>`).join('')+'</div>';
+}
+
+/* ===================== PROGRESSION ===================== */
+function renderProg(el){
+ const withData=[...new Set(DB.sessions.flatMap(s=>s.entries.filter(e=>e.sets.some(x=>x.done&&x.w>0)).map(e=>e.exerciseId)))];
+ if(!withData.length){el.innerHTML='<div class="empty">Termine une première séance pour voir ta progression par exercice (volume et poids max).</div>';return;}
+ if(!UI.progExo||!withData.includes(UI.progExo))UI.progExo=withData[0];
+ const opts=withData.map(id=>{const e=exoById(id);return `<option value="${id}" ${id===UI.progExo?'selected':''}>${esc(e?e.name:'?')}</option>`;}).join('');
+ const cut=periodCut();
+ const pts=[];
+ [...DB.sessions].sort((a,b)=>a.date.localeCompare(b.date)).forEach(s=>{
+  const en=s.entries.find(e=>e.exerciseId===UI.progExo);if(!en)return;
+  const done=en.sets.filter(x=>x.done&&x.w>0&&x.r>0);if(!done.length)return;
+  const x=Date.parse(s.date+'T12:00:00');if(cut&&x<cut)return;
+  pts.push({x,vol:done.reduce((a,b)=>a+b.w*b.r,0),mx:Math.max(...done.map(z=>z.w))});
+ });
+ const allPts=[];
+ [...DB.sessions].forEach(s=>{const en=s.entries.find(e=>e.exerciseId===UI.progExo);if(!en)return;
+  const done=en.sets.filter(x=>x.done&&x.w>0&&x.r>0);if(done.length)allPts.push({vol:done.reduce((a,b)=>a+b.w*b.r,0),mx:Math.max(...done.map(z=>z.w))});});
+ const rec=allPts.length?Math.max(...allPts.map(p=>p.mx)):0;
+ const bestVol=allPts.length?Math.max(...allPts.map(p=>p.vol)):0;
+ let h=`<select onchange="UI.progExo=this.value;render()">${opts}</select>${periodChips()}`;
+ h+='<div class="card">'+chart('progChart',[
+   {name:'Volume (kg)',color:'#E8503A',unit:' kg',axis:'L',pts:pts.map(p=>({x:p.x,y:p.vol}))},
+   {name:'Poids max (kg)',color:'#F2B441',unit:' kg',axis:'R',pts:pts.map(p=>({x:p.x,y:p.mx}))}
+ ],{zero:true})+'<div class="small muted">Volume = somme des poids × répétitions des séries validées. Touche un point pour la valeur, touche la légende pour masquer une courbe.</div></div>';
+ h+=`<div class="row"><div class="stat"><div class="v mono" style="color:var(--yellow)">${fmt(rec,1)}</div><div class="l">Record kg</div></div>
+ <div class="stat"><div class="v mono" style="color:var(--red)">${fmt(bestVol)}</div><div class="l">Meilleur volume</div></div>
+ <div class="stat"><div class="v mono">${allPts.length}</div><div class="l">Séances</div></div></div>`;
+ el.innerHTML=h;
+}
+
+/* ===================== POIDS DE CORPS ===================== */
+function renderWeight(el){
+ const cut=periodCut();
+ const pts=[...DB.weights].sort((a,b)=>a.date.localeCompare(b.date))
+  .map(w=>({x:Date.parse(w.date+'T12:00:00'),y:w.kg})).filter(p=>!cut||p.x>=cut);
+ let h=`<div class="card"><div class="row">
+  <input class="num mono grow" inputmode="decimal" id="wKg" placeholder="kg">
+  <input type="date" id="wDate" value="${todayStr()}" style="width:150px">
+  <button class="btn acc" onclick="addWeight()">OK</button></div></div>`;
+ h+=periodChips();
+ h+='<div class="card">'+chart('wChart',[{name:'Poids (kg)',color:'#4C8DFF',unit:' kg',pts}],{})+'</div>';
+ const list=[...DB.weights].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,15);
+ if(list.length){
+  h+='<h2 class="sec">Dernières mesures</h2>';
+  list.forEach(w=>{h+=`<div class="jitem"><span class="muted">${frDY(w.date)}</span><span class="grow" style="text-align:right"><b class="mono">${fmt(w.kg,1)} kg</b></span><button class="icob" onclick="delWeight('${w.date}')">${IC.trash}</button></div>`;});
+ }else h+='<div class="empty mt">Enregistre ton poids régulièrement (idéalement le matin à jeun).</div>';
+ el.innerHTML=h;
+}
+function addWeight(){
+ const kg=parseFloat(String($('#wKg').value).replace(',','.'));
+ const d=$('#wDate').value;
+ if(isNaN(kg)||kg<=0||!d)return alert('Renseigne un poids valide.');
+ DB.weights=DB.weights.filter(w=>w.date!==d);
+ DB.weights.push({date:d,kg});save();render();obsQueue(d);
+}
+function delWeight(d){DB.weights=DB.weights.filter(w=>w.date!==d);save();render();obsQueue(d);}
+</script>
+<script>
+"use strict";
+/* ===================== NUTRITION ===================== */
+function foodMacros(f,g){const r=g/100;return {k:f.k*r,p:f.p*r,c:f.c*r,f:f.f*r};}
+function mealMacros(m,portions=1){
+ const t={k:0,p:0,c:0,f:0};
+ m.items.forEach(it=>{const f=foodById(it.foodId);if(!f)return;const x=foodMacros(f,it.g);t.k+=x.k;t.p+=x.p;t.c+=x.c;t.f+=x.f;});
+ return {k:t.k*portions,p:t.p*portions,c:t.c*portions,f:t.f*portions};
+}
+function journalItemMacros(it){
+ if(it.kind==='food'){const f=foodById(it.id);return f?foodMacros(f,it.qty):{k:0,p:0,c:0,f:0};}
+ const m=mealById(it.id);return m?mealMacros(m,it.qty):{k:0,p:0,c:0,f:0};
+}
+function renderNutri(el){
+ const tabs=[['journal','Journal'],['foods','Aliments'],['meals','Plats'],['obj','Objectif']];
+ let h='<div class="chips">'+tabs.map(t=>`<span class="chip ${UI.nutri===t[0]?'on':''}" onclick="UI.nutri='${t[0]}';render()">${t[1]}</span>`).join('')+'</div>';
+ if(UI.nutri==='journal')h+=nutriJournal();
+ else if(UI.nutri==='foods')h+=nutriFoods();
+ else if(UI.nutri==='meals')h+=nutriMeals();
+ else h+=nutriObj();
+ el.innerHTML=h;
+}
+/* --- journal --- */
+function nutriJournal(){
+ const day=UI.jd,items=DB.journal[day]||[];
+ const tot={k:0,p:0,c:0,f:0};
+ items.forEach(it=>{const m=journalItemMacros(it);tot.k+=m.k;tot.p+=m.p;tot.c+=m.c;tot.f+=m.f;});
+ const kt=DB.settings.kcalTarget,pt=DB.settings.protTarget;
+ let h=`<div class="row mb"><button class="icob" onclick="UI.jd=shiftDay(UI.jd,-1);render()">&#8249;</button>
+  <div class="grow" style="text-align:center"><b>${day===todayStr()?"Aujourd'hui":frDY(day)}</b></div>
+  <button class="icob" onclick="UI.jd=shiftDay(UI.jd,1);render()">&#8250;</button></div>`;
+ h+=`<div class="card"><div class="row"><div class="grow"><span class="big mono">${fmt(tot.k)}</span> <span class="muted small">kcal${kt?' / '+fmt(kt):''}</span></div>
+  <div><b class="mono" style="color:var(--green)">${fmt(tot.p)} g</b> <span class="muted small">prot.${pt?' / '+fmt(pt):''}</span></div></div>`;
+ if(kt)h+=`<div class="bar"><div style="width:${Math.min(100,tot.k/kt*100)}%;${tot.k>kt?'background:var(--danger)':''}"></div></div>`;
+ if(pt)h+=`<div class="bar p"><div style="width:${Math.min(100,tot.p/pt*100)}%"></div></div>`;
+ h+=`<div class="small muted mt">Glucides ${fmt(tot.c)} g · Lipides ${fmt(tot.f)} g${kt?' · Reste '+fmt(kt-tot.k)+' kcal':''}</div></div>`;
+ if(!kt)h+=`<div class="small muted mb">Définis ton objectif calorique dans l'onglet Objectif pour suivre ta cible.</div>`;
+ if(!items.length)h+='<div class="empty">Rien dans le journal de ce jour. Ajoute un plat ou un aliment.</div>';
+ items.forEach((it,i)=>{
+  const m=journalItemMacros(it);
+  const name=it.kind==='food'?(foodById(it.id)||{}).name:(mealById(it.id)||{}).name;
+  const qty=it.kind==='food'?fmt(it.qty)+' g':fmt(it.qty,1)+' portion(s)';
+  h+=`<div class="jitem"><div class="grow"><b>${esc(name||'?')}</b><div class="small muted">${qty}</div></div>
+   <div style="text-align:right"><div class="mono">${fmt(m.k)} kcal</div><div class="small muted mono">${fmt(m.p,1)} g prot.</div></div>
+   <button class="icob" onclick="delJournalItem(${i})">${IC.trash}</button></div>`;
+ });
+ h+='<button class="btn blue full" onclick="openJournalPicker()">+ Ajouter au journal</button>';
+ return h;
+}
+function delJournalItem(i){(DB.journal[UI.jd]||[]).splice(i,1);save();render();obsQueue(UI.jd);}
+function openJournalPicker(){openPicker('journal',(kind,id)=>openQtyModal(kind,id));}
+function openQtyModal(kind,id){
+ const obj=kind==='food'?foodById(id):mealById(id);
+ const def=kind==='food'?((obj&&obj.u)||100):1;
+ const unit=kind==='food'?'grammes':'portions';
+ openModal(`<h3>${esc(obj?obj.name:'?')}</h3>
+  ${kind==='food'&&obj&&obj.u?`<div class="small muted mb">1 unité ≈ ${obj.u} g</div>`:''}
+  <label class="fld">Quantité (${unit})</label>
+  <input class="num mono" inputmode="decimal" id="qtyIn" value="${def}">
+  <button class="btn blue full" onclick="confirmJournalAdd('${kind}','${id}')">Ajouter</button>
+  <button class="btn full" onclick="closeModal()">Annuler</button>`);
+}
+function confirmJournalAdd(kind,id){
+ const q=parseFloat(String($('#qtyIn').value).replace(',','.'));
+ if(isNaN(q)||q<=0)return alert('Quantité invalide.');
+ (DB.journal[UI.jd]||(DB.journal[UI.jd]=[])).push({kind,id,qty:q});
+ save();closeModal();render();obsQueue(UI.jd);
+}
+/* --- aliments --- */
+function nutriFoods(){
+ const s=UI.foodSort;
+ const foods=[...DB.foods].sort((a,b)=>{
+  const va=a[s.key],vb=b[s.key];
+  return (typeof va==='string'?va.localeCompare(vb,'fr'):va-vb)*s.dir;
+ });
+ const th=(k,l)=>`<th onclick="sortFoods('${k}')">${l}${s.key===k?(s.dir>0?' &#9650;':' &#9660;'):''}</th>`;
+ let h='<button class="btn blue full" style="margin-top:0" onclick="editFoodModal()">+ Nouvel aliment</button>';
+ h+=`<div class="card mt"><div class="small muted mb">Valeurs pour 100 g. Touche un en-tête pour trier, une ligne pour modifier.</div>
+ <table><tr>${th('name','Aliment')}${th('k','kcal')}${th('p','P')}${th('c','G')}${th('f','L')}</tr>`;
+ foods.forEach(f=>{h+=`<tr onclick="editFoodModal('${f.id}')"><td>${esc(f.name)}${f.u?` <span class="small muted">(${f.u} g/u)</span>`:''}</td><td class="mono">${fmt(f.k)}</td><td class="mono">${fmt(f.p,1)}</td><td class="mono">${fmt(f.c,1)}</td><td class="mono">${fmt(f.f,1)}</td></tr>`;});
+ h+='</table></div>';
+ return h;
+}
+function sortFoods(k){const s=UI.foodSort;if(s.key===k)s.dir*=-1;else{s.key=k;s.dir=k==='name'?1:-1;}render();}
+function editFoodModal(id){
+ const f=id?foodById(id):{name:'',k:'',p:'',c:'',f:'',u:''};
+ openModal(`<h3>${id?'Modifier':'Nouvel'} aliment</h3>
+ <label class="fld">Nom</label><input id="fName" value="${esc(f.name)}">
+ <div class="grid2"><div><label class="fld">kcal / 100 g</label><input class="num" inputmode="decimal" id="fK" value="${f.k}"></div>
+ <div><label class="fld">Protéines g / 100 g</label><input class="num" inputmode="decimal" id="fP" value="${f.p}"></div>
+ <div><label class="fld">Glucides g / 100 g</label><input class="num" inputmode="decimal" id="fC" value="${f.c}"></div>
+ <div><label class="fld">Lipides g / 100 g</label><input class="num" inputmode="decimal" id="fF" value="${f.f}"></div></div>
+ <label class="fld">Poids d'une unité en g (optionnel, ex. 55 pour un oeuf)</label><input class="num" inputmode="decimal" id="fU" value="${f.u||''}">
+ <button class="btn blue full" onclick="saveFood('${id||''}')">Enregistrer</button>
+ ${id?`<button class="btn dgr full" onclick="delFood('${id}')">Supprimer</button>`:''}
+ <button class="btn full" onclick="closeModal()">Annuler</button>`);
+}
+function numVal(sel){const v=parseFloat(String($(sel).value).replace(',','.'));return isNaN(v)?0:v;}
+function saveFood(id){
+ const name=$('#fName').value.trim();
+ if(!name)return alert('Donne un nom.');
+ const data={name,k:numVal('#fK'),p:numVal('#fP'),c:numVal('#fC'),f:numVal('#fF')};
+ const u=numVal('#fU');if(u>0)data.u=u;
+ if(id){const f=foodById(id);Object.assign(f,data);if(!(u>0))delete f.u;}
+ else DB.foods.push({id:uid(),...data});
+ save();closeModal();render();
+}
+function delFood(id){
+ if(!confirm('Supprimer cet aliment ?'))return;
+ DB.foods=DB.foods.filter(f=>f.id!==id);save();closeModal();render();
+}
+/* --- plats --- */
+let editingMeal=null;
+function nutriMeals(){
+ let h='<button class="btn blue full" style="margin-top:0" onclick="openMealEditor()">+ Nouveau plat</button>';
+ if(!DB.meals.length)h+='<div class="empty mt">Compose des plats types (ex. "Pâtes thon 150/100") à partir de tes aliments : macros calculées automatiquement.</div>';
+ DB.meals.forEach(m=>{
+  const t=mealMacros(m);
+  h+=`<div class="card row mt" style="margin-top:10px"><div class="grow"><b>${esc(m.name)}</b>
+   <div class="small muted">${m.items.map(it=>{const f=foodById(it.foodId);return esc(f?f.name:'?')+' '+fmt(it.g)+' g';}).join(' · ')}</div>
+   <div class="small mono" style="color:var(--blue)">${fmt(t.k)} kcal · ${fmt(t.p,1)} g prot. · ${fmt(t.c)} G · ${fmt(t.f)} L</div></div>
+   <button class="icob" onclick="openMealEditor('${m.id}')">${IC.edit}</button>
+   <button class="icob" onclick="delMeal('${m.id}')">${IC.trash}</button></div>`;
+ });
+ return h;
+}
+function openMealEditor(id){
+ const m=id?mealById(id):null;
+ editingMeal=m?JSON.parse(JSON.stringify(m)):{id:null,name:'',items:[]};
+ drawMealEditor();
+}
+function drawMealEditor(){
+ let h=`<h3>${editingMeal.id?'Modifier':'Nouveau'} plat</h3>
+ <label class="fld">Nom du plat</label><input id="mealName" value="${esc(editingMeal.name)}" placeholder="Ex. Bowl poulet riz">`;
+ if(!editingMeal.items.length)h+='<div class="empty small mt">Ajoute des aliments avec leur portion en grammes.</div>';
+ editingMeal.items.forEach((it,i)=>{
+  const f=foodById(it.foodId);
+  h+=`<div class="row mt"><div class="grow">${esc(f?f.name:'?')}</div>
+   <input class="num mono" style="width:80px" inputmode="decimal" value="${it.g}" oninput="mealQty(${i},this.value)">
+   <span class="small muted">g</span>
+   <button class="icob" onclick="mealRemove(${i})">${IC.x}</button></div>`;
+ });
+ h+=`<div class="row mt"><div class="grow small muted">Total du plat</div><b class="mono" id="mealTot"></b></div>
+ <button class="btn ghost full" onclick="mealAddFood()">+ Ajouter un aliment</button>
+ <button class="btn blue full" onclick="saveMeal()">Enregistrer</button>
+ <button class="btn full" onclick="closeModal()">Annuler</button>`;
+ openModal(h);updMealTot();
+}
+function updMealTot(){const t=mealMacros(editingMeal);const el=$('#mealTot');if(el)el.textContent=fmt(t.k)+' kcal · '+fmt(t.p,1)+' g prot.';}
+function mealQty(i,v){const g=parseFloat(String(v).replace(',','.'));editingMeal.items[i].g=isNaN(g)?0:g;updMealTot();}
+function mealRemove(i){editingMeal.name=$('#mealName').value;editingMeal.items.splice(i,1);drawMealEditor();}
+function mealAddFood(){editingMeal.name=$('#mealName').value;openPicker('food',id=>{const f=foodById(id);editingMeal.items.push({foodId:id,g:(f&&f.u)||100});drawMealEditor();});}
+function saveMeal(){
+ editingMeal.name=$('#mealName').value.trim();
+ if(!editingMeal.name)return alert('Donne un nom au plat.');
+ if(!editingMeal.items.length)return alert('Ajoute au moins un aliment.');
+ if(editingMeal.id){const i=DB.meals.findIndex(m=>m.id===editingMeal.id);DB.meals[i]=editingMeal;}
+ else{editingMeal.id=uid();DB.meals.push(editingMeal);}
+ save();closeModal();render();
+}
+function delMeal(id){if(!confirm('Supprimer ce plat ?'))return;DB.meals=DB.meals.filter(m=>m.id!==id);save();render();}
+/* --- objectif calorique (Mifflin-St Jeor) --- */
+function nutriObj(){
+ const st=DB.settings;
+ const lastW=[...DB.weights].sort((a,b)=>b.date.localeCompare(a.date))[0];
+ const w=lastW?lastW.kg:70;
+ return `<div class="card">
+ <div class="small muted mb">Besoin énergétique estimé par la formule de Mifflin-St Jeor, ajusté par ton niveau d'activité, puis déficit ou surplus selon l'objectif.</div>
+ <div class="grid2">
+ <div><label class="fld">Sexe</label><select id="oSex"><option value="M" ${st.sex==='M'?'selected':''}>Homme</option><option value="F" ${st.sex==='F'?'selected':''}>Femme</option></select></div>
+ <div><label class="fld">Âge</label><input class="num" inputmode="numeric" id="oAge" value="${st.age}"></div>
+ <div><label class="fld">Taille (cm)</label><input class="num" inputmode="numeric" id="oH" value="${st.height}"></div>
+ <div><label class="fld">Poids (kg)</label><input class="num" inputmode="decimal" id="oW" value="${w}"></div></div>
+ <label class="fld">Activité</label>
+ <select id="oAct">
+  <option value="1.2" ${st.activity==1.2?'selected':''}>Sédentaire (bureau, peu de sport)</option>
+  <option value="1.375" ${st.activity==1.375?'selected':''}>Léger (1-3 séances/sem.)</option>
+  <option value="1.55" ${st.activity==1.55?'selected':''}>Modéré (3-5 séances/sem.)</option>
+  <option value="1.725" ${st.activity==1.725?'selected':''}>Intense (6-7 séances/sem.)</option>
+ </select>
+ <label class="fld">Objectif</label>
+ <select id="oGoal">
+  <option value="-300">Perte de poids légère (-300 kcal, ~0,3 kg/sem.)</option>
+  <option value="-500" selected>Perte de poids modérée (-500 kcal, ~0,5 kg/sem.)</option>
+  <option value="0">Maintien</option>
+  <option value="300">Prise de masse (+300 kcal)</option>
+ </select>
+ <button class="btn blue full" onclick="calcObj()">Calculer</button>
+ <div id="objRes"></div></div>
+ <div class="small muted">Estimation indicative, à ajuster selon l'évolution réelle du poids. Pour un avis personnalisé, consulte un professionnel de santé.</div>`;
+}
+function calcObj(){
+ const sex=$('#oSex').value,age=numVal('#oAge'),ht=numVal('#oH'),w=numVal('#oW');
+ const act=parseFloat($('#oAct').value),goal=parseFloat($('#oGoal').value);
+ if(!age||!ht||!w)return alert('Renseigne âge, taille et poids.');
+ const bmr=10*w+6.25*ht-5*age+(sex==='M'?5:-161);
+ const tdee=bmr*act,target=Math.round(tdee+goal),prot=Math.round(1.8*w);
+ $('#objRes').innerHTML=`<div class="mt">
+  <div class="jitem"><span class="muted">Métabolisme de base</span><b class="mono">${fmt(bmr)} kcal</b></div>
+  <div class="jitem"><span class="muted">Dépense journalière (DEJ)</span><b class="mono">${fmt(tdee)} kcal</b></div>
+  <div class="jitem"><span class="muted">Objectif quotidien</span><b class="mono" style="color:var(--blue)">${fmt(target)} kcal</b></div>
+  <div class="jitem"><span class="muted">Protéines conseillées (1,8 g/kg)</span><b class="mono" style="color:var(--green)">${fmt(prot)} g</b></div>
+  <button class="btn acc full" onclick="saveObj(${target},${prot},'${sex}',${age},${ht},${act})">Définir comme objectif du journal</button></div>`;
+}
+function saveObj(kcal,prot,sex,age,ht,act){
+ Object.assign(DB.settings,{kcalTarget:kcal,protTarget:prot,sex,age,height:ht,activity:act});
+ save();UI.nutri='journal';render();
+}
+</script>
+<script>
+"use strict";
+/* ===================== OBSIDIAN (GitHub) =====================
+   Ecrit chaque jour modifie dans la note quotidienne du vault (repo GitHub) :
+   frontmatter entreno/volumen/series/peso/kcal + section "## Entreno" entre marqueurs.
+   Meme format que fittrack_a_obsidian.py (Termux) pour eviter les conflits git.
+   Token stocke a part (localStorage fittrack_obsidian), jamais dans l'export JSON. */
+const GHK='fittrack_obsidian';
+const OBS_INI='<!-- fittrack:inicio -->',OBS_FIN='<!-- fittrack:fin -->';
+const OBS_MESES='enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split(' ');
+const OBS_DIAS='domingo lunes martes miércoles jueves viernes sábado'.split(' ');
+function ghCfg(){
+ const def={repo:'omarrpa/omisbrain-vault',branch:'main',folder:'Diario',token:'',auto:true,queue:[],last:'',status:''};
+ try{return Object.assign(def,JSON.parse(localStorage.getItem(GHK)||'{}'));}catch(e){return def;}
+}
+function ghSave(c){try{localStorage.setItem(GHK,JSON.stringify(c));}catch(e){}}
+function obsNum(v){return (Math.round(v*10)/10).toFixed(1).replace(/\.0$/,'').replace('.',',');}
+function obsIsoWeek(d){
+ const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));
+ const day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);
+ const y=t.getUTCFullYear(),w=Math.ceil(((t-Date.UTC(y,0,1))/86400000+1)/7);
+ return {y,w};
+}
+function obsSkeleton(ds,folder){
+ const d=new Date(ds+'T12:00:00'),iw=obsIsoWeek(d),mes=OBS_MESES[d.getMonth()];
+ const sem=iw.y+'-W'+String(iw.w).padStart(2,'0');
+ return ['---','kcal:','peso:','gasto:','---',
+  `# ${OBS_DIAS[d.getDay()]} ${d.getDate()} de ${mes} ${d.getFullYear()}`,
+  `[[${folder}/${shiftDay(ds,-1)}|Ayer]] · [[${folder}/Semanas/${sem}|Semana ${iw.w}]] · [[${folder}/Meses/${ds.slice(0,7)}|${mes}]] · [[Panel de objetivos|Panel]]`,
+  '','## Gastos','','## Notas','','## Tareas',''].join('\n');
+}
+function obsDayInfo(ds){
+ const ses=[];let vol=0,nser=0;
+ DB.sessions.filter(s=>s.date===ds).forEach(s=>{
+  const filas=[];let v=0,n=0;
+  s.entries.forEach(en=>{
+   const h=en.sets.filter(x=>x.done&&(Number(x.r)||0)>0);if(!h.length)return;
+   const e=exoById(en.exerciseId)||{name:en.exerciseId,part:''};
+   const ve=h.reduce((a,x)=>a+(Number(x.w)||0)*x.r,0);v+=ve;n+=h.length;
+   filas.push(`| ${e.name} | ${e.part||''} | ${h.map(x=>obsNum(Number(x.w)||0)+'×'+x.r).join(', ')} | ${obsNum(Math.max(...h.map(x=>Number(x.w)||0)))} | ${obsNum(ve)} |`);
+  });
+  if(filas.length){ses.push({name:s.name||'Sesión',filas,v,n});vol+=v;nser+=n;}
+ });
+ const w=DB.weights.find(x=>x.date===ds);
+ const items=DB.journal[ds]||[];
+ const kcal=items.length?Math.round(items.reduce((a,it)=>a+journalItemMacros(it).k,0)):0;
+ return {ses,vol,nser,peso:w?w.kg:null,kcal};
+}
+function obsBlock(info){
+ const out=[];
+ info.ses.forEach(s=>{out.push(`**${s.name}** · ${s.n} series · volumen ${obsNum(s.v)} kg`,'','| Ejercicio | Grupo | Series (kg×reps) | Máx | Volumen |','|---|---|---|---|---|',...s.filas,'');});
+ return out.join('\n').replace(/\s+$/,'')||'Sin sesión.';
+}
+function obsSetFm(text,vals,onlyEmpty){
+ let L=text.split('\n');
+ let fin=L[0]&&L[0].trim()==='---'?L.findIndex((l,i)=>i>0&&l.trim()==='---'):-1;
+ if(fin<0){L=['---','---',...L];fin=1;}
+ Object.entries(vals).forEach(([k,v])=>{
+  const rx=new RegExp('^'+k+':\\s*(.*)$');
+  let idx=-1;for(let i=1;i<fin;i++)if(rx.test(L[i])){idx=i;break;}
+  if(idx<0){L.splice(fin,0,k+': '+v);fin++;}
+  else if(!(onlyEmpty.includes(k)&&L[idx].match(rx)[1].trim()))L[idx]=k+': '+v;
+ });
+ return L.join('\n');
+}
+function obsSetSection(text,bloque){
+ const cont=OBS_INI+'\n'+bloque+'\n'+OBS_FIN;
+ const i=text.indexOf(OBS_INI),j=text.indexOf(OBS_FIN);
+ if(i>=0&&j>i)return text.slice(0,i)+cont+text.slice(j+OBS_FIN.length);
+ const L=text.split('\n');
+ const h=L.findIndex(l=>/^##\s+Entreno\s*$/.test(l));
+ if(h>=0){L.splice(h+1,0,cont);return L.join('\n');}
+ let t=L.findIndex(l=>/^##\s+Tareas\s*$/.test(l));if(t<0)t=L.length;
+ L.splice(t,0,'## Entreno',cont,'');return L.join('\n');
+}
+function obsApplyDay(text,ds){
+ const info=obsDayInfo(ds),vals={};
+ let out=text;
+ if(info.ses.length){
+  Object.assign(vals,{entreno:info.ses.map(s=>s.name).join(' + '),volumen:Math.round(info.vol),series:info.nser});
+  out=obsSetSection(out,obsBlock(info));
+ }
+ if(info.peso!=null)vals.peso=info.peso;
+ if(info.kcal)vals.kcal=info.kcal;
+ return obsSetFm(out,vals,['kcal']);
+}
+/* --- GitHub API --- */
+const obsB64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),ch=>ch.charCodeAt(0)));
+const obsB64e=s=>{const b=new TextEncoder().encode(s);let bin='';for(let i=0;i<b.length;i+=0x8000)bin+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(bin);};
+async function gh(c,method,path,body){
+ const url='https://api.github.com/repos/'+c.repo.trim()+'/contents/'+path.split('/').map(encodeURIComponent).join('/')+(method==='GET'?'?ref='+encodeURIComponent(c.branch):'');
+ const r=await fetch(url,{method,cache:'no-store',headers:{'Authorization':'Bearer '+c.token.trim(),'Accept':'application/vnd.github+json'},body:body?JSON.stringify(body):undefined});
+ if(method==='GET'&&r.status===404)return null;
+ if(!r.ok){let m='';try{m=(await r.json()).message||'';}catch(e){}throw new Error(r.status+(m?' '+m:''));}
+ return r.json();
+}
+async function obsPushDay(c,ds){
+ const path=c.folder.replace(/\/+$/,'')+'/'+ds+'.md';
+ for(let k=0;k<2;k++){
+  const cur=await gh(c,'GET',path);
+  const txt=cur?obsB64d(cur.content):obsSkeleton(ds,c.folder);
+  const nuevo=obsApplyDay(txt,ds);
+  if(nuevo===txt)return false;
+  try{await gh(c,'PUT',path,Object.assign({message:'fittrack: '+ds,content:obsB64e(nuevo),branch:c.branch},cur?{sha:cur.sha}:{}));return true;}
+  catch(e){if(k===0&&/^(409|422)/.test(e.message))continue;throw e;}
+ }
+}
+function obsQueue(ds){
+ if(!ds)return;
+ const c=ghCfg();if(!c.queue.includes(ds))c.queue.push(ds);ghSave(c);
+ if(c.auto&&c.token)obsFlush(false);
+}
+let OBS_BUSY=false;
+async function obsFlush(manual){
+ const c=ghCfg();
+ if(!c.token){if(manual)alert('Renseigne le token GitHub dans Réglages > Obsidian.');return;}
+ if(OBS_BUSY||!c.queue.length){if(manual&&!c.queue.length)toast('Rien à envoyer');return;}
+ if(!navigator.onLine){obsStatus('Hors-ligne : '+c.queue.length+' jour(s) en attente');return;}
+ OBS_BUSY=true;let ok=0,err='';
+ for(const ds of [...c.queue].sort()){
+  try{if(await obsPushDay(c,ds))ok++;const c2=ghCfg();c2.queue=c2.queue.filter(x=>x!==ds);c2.last=new Date().toISOString();ghSave(c2);}
+  catch(e){err=e.message;break;}
+ }
+ OBS_BUSY=false;
+ const left=ghCfg().queue.length;
+ const msg=err?'Erreur GitHub : '+err+(left?' · '+left+' jour(s) en attente':''):(ok?ok+' note(s) mise(s) à jour dans Obsidian':'Obsidian à jour');
+ obsStatus(msg);if(manual||err||ok)toast(msg);
+}
+function obsStatus(m){const c=ghCfg();c.status=m;ghSave(c);const el=$('#obsStatus');if(el)el.textContent=m;}
+function obsQueueAll(){
+ const c=ghCfg();
+ const days=new Set([...DB.sessions.map(s=>s.date),...DB.weights.map(w=>w.date),...Object.keys(DB.journal).filter(d=>(DB.journal[d]||[]).length)]);
+ c.queue=[...new Set([...c.queue,...days])];ghSave(c);
+ obsStatus(c.queue.length+' jour(s) en attente');obsFlush(true);
+}
+function obsSaveCfg(){
+ const c=ghCfg();
+ c.repo=$('#ghRepo').value.trim();c.branch=$('#ghBranch').value.trim()||'main';
+ c.folder=$('#ghFolder').value.trim()||'Diario';c.auto=$('#ghAuto').checked;
+ const t=$('#ghToken').value.trim();if(t)c.token=t;
+ ghSave(c);toast('Réglages Obsidian enregistrés');render();
+}
+async function obsTest(){
+ obsSaveCfg();const c=ghCfg();
+ try{const r=await fetch('https://api.github.com/repos/'+c.repo,{headers:{'Authorization':'Bearer '+c.token,'Accept':'application/vnd.github+json'},cache:'no-store'});
+  if(!r.ok)throw new Error(r.status);const j=await r.json();
+  obsStatus(j.permissions&&j.permissions.push?'Connexion OK, écriture autorisée sur '+j.full_name:'Connexion OK mais pas de droit d\'écriture');}
+ catch(e){obsStatus('Échec de connexion ('+e.message+') : vérifie le dépôt et le token');}
+ toast(ghCfg().status);
+}
+function obsCard(){
+ const c=ghCfg();
+ return `<h2 class="sec">Obsidian</h2>
+ <div class="card">
+  <div class="small muted mb">Chaque séance terminée, pesée ou ajout au journal met à jour la note du jour du vault (dépôt GitHub). Hors-ligne, les jours restent en attente et partent au retour du réseau.</div>
+  <label class="fld" style="margin-top:0">Dépôt (propriétaire/nom)</label><input id="ghRepo" value="${esc(c.repo)}">
+  <div class="grid2"><div><label class="fld">Branche</label><input id="ghBranch" value="${esc(c.branch)}"></div>
+  <div><label class="fld">Dossier des notes</label><input id="ghFolder" value="${esc(c.folder)}"></div></div>
+  <label class="fld">Token GitHub (Contents : lecture et écriture)</label><input id="ghToken" type="password" placeholder="${c.token?'enregistré (laisser vide pour garder)':'github_pat_...'}">
+  <label class="fld"><input type="checkbox" id="ghAuto" ${c.auto?'checked':''} style="width:auto;margin-right:8px">Envoi automatique</label>
+  <div class="small mt" id="obsStatus" style="color:var(--yellow)">${esc(c.status||'')}</div>
+  <div class="small muted">${c.queue.length} jour(s) en attente${c.last?' · dernier envoi '+new Date(c.last).toLocaleString('fr-FR'):''}</div>
+  <button class="btn acc full" onclick="obsSaveCfg()">Enregistrer</button>
+  <div class="grid2"><button class="btn full" onclick="obsTest()">Tester</button><button class="btn full" onclick="obsFlush(true)">Envoyer</button></div>
+  <button class="btn ghost full" onclick="obsQueueAll()">Renvoyer tout l'historique</button></div>`;
+}
+function toast(m){
+ let t=$('#toast');
+ if(!t){t=document.createElement('div');t.id='toast';t.className='tip';t.style.cssText='left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));top:auto;max-width:90vw;text-align:center';document.body.appendChild(t);}
+ t.textContent=m;t.classList.remove('hidden');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.add('hidden'),3500);
+}
+window.addEventListener('online',()=>obsFlush(false));
+</script>
+<script>
+"use strict";
+/* ===================== PICKER GENERIQUE ===================== */
+let PICKER=null;
+function openPicker(mode,cb){
+ PICKER={mode,cb};
+ const title=mode==='exo'?'Choisir un exercice':mode==='food'?'Choisir un aliment':'Ajouter au journal';
+ let extra='';
+ if(mode==='exo'){
+  extra=`<h2 class="sec">Créer un exercice</h2><div class="row">
+   <input id="newExoName" class="grow" placeholder="Nom">
+   <select id="newExoPart" style="width:130px">${BODY_PARTS.map(p=>`<option>${p}</option>`).join('')}</select>
+   <button class="btn acc" onclick="createExoInline()">OK</button></div>`;
+ }
+ openModal(`<h3>${title}</h3><input placeholder="Rechercher..." oninput="renderPickList(this.value)">
+  <div id="pickList"></div>${extra}<button class="btn full" onclick="closeModal()">Fermer</button>`);
+ renderPickList('');
+}
+function renderPickList(q){
+ q=(q||'').toLowerCase();
+ const el=$('#pickList');if(!el||!PICKER)return;
+ let h='';
+ if(PICKER.mode==='exo'){
+  BODY_PARTS.forEach(p=>{
+   const list=DB.exercises.filter(e=>e.part===p&&e.name.toLowerCase().includes(q));
+   if(!list.length)return;
+   h+=`<div class="pgroup">${p}</div>`;
+   list.forEach(e=>{h+=`<div class="pickitem" onclick="pickIt('${e.id}')">${esc(e.name)}</div>`;});
+  });
+ }else{
+  if(PICKER.mode==='journal'){
+   const meals=DB.meals.filter(m=>m.name.toLowerCase().includes(q));
+   if(meals.length){h+='<div class="pgroup" style="color:var(--blue)">Plats</div>';
+    meals.forEach(m=>{const t=mealMacros(m);h+=`<div class="pickitem" onclick="pickIt2('meal','${m.id}')"><span>${esc(m.name)}</span><span class="small muted mono">${fmt(t.k)} kcal</span></div>`;});}
+  }
+  const foods=DB.foods.filter(f=>f.name.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+  if(foods.length){h+='<div class="pgroup" style="color:var(--blue)">Aliments</div>';
+   foods.forEach(f=>{h+=`<div class="pickitem" onclick="pickIt2('food','${f.id}')"><span>${esc(f.name)}</span><span class="small muted mono">${fmt(f.k)} kcal/100g</span></div>`;});}
+ }
+ el.innerHTML=h||'<div class="empty small mt">Aucun résultat</div>';
+}
+function pickIt(id){const cb=PICKER.cb;PICKER=null;closeModal();cb(id);}
+function pickIt2(kind,id){
+ if(PICKER.mode==='food'){pickIt(id);return;}
+ const cb=PICKER.cb;PICKER=null;closeModal();cb(kind,id);
+}
+function createExoInline(){
+ const name=$('#newExoName').value.trim(),part=$('#newExoPart').value;
+ if(!name)return alert('Donne un nom.');
+ const e={id:uid(),name,part,custom:true};
+ DB.exercises.push(e);save();pickIt(e.id);
+}
+
+/* ===================== REGLAGES ===================== */
+function renderSettings(el){
+ const st=DB.settings;
+ el.innerHTML=`
+ <h2 class="sec" style="margin-top:4px">Timer de repos</h2>
+ <div class="card"><div class="row">
+  <div class="grow"><label class="fld" style="margin-top:0">Durée entre les séries (secondes)</label>
+  <input class="num mono" inputmode="numeric" id="sRest" value="${st.rest}"></div></div>
+  <div class="small muted mt">120 s = 2 min (défaut). Le timer se lance à chaque série validée.</div>
+  <label class="fld"><input type="checkbox" id="sSound" ${st.sound?'checked':''} style="width:auto;margin-right:8px">Bip sonore en fin de repos</label>
+  <label class="fld"><input type="checkbox" id="sVibe" ${st.vibe?'checked':''} style="width:auto;margin-right:8px">Vibration en fin de repos</label>
+  <button class="btn acc full" onclick="saveSettings()">Enregistrer</button></div>
+ ${obsCard()}
+ <h2 class="sec">Données</h2>
+ <div class="card">
+  <div class="small muted mb">Tout est stocké localement sur ce téléphone. Exporte régulièrement une sauvegarde JSON.</div>
+  <button class="btn full" style="margin-top:0" onclick="exportData()">Exporter les données (JSON)</button>
+  <label class="btn ghost full" style="display:block;text-align:center">Importer une sauvegarde<input type="file" accept=".json" style="display:none" onchange="importData(event)"></label>
+  <button class="btn dgr full" onclick="resetData()">Réinitialiser l'application</button></div>
+ <div class="small muted" style="text-align:center;margin-top:16px">FitTrack v1.1 — hors-ligne, envoi uniquement vers ton dépôt GitHub si configuré</div>`;
+}
+function saveSettings(){
+ const r=parseInt($('#sRest').value,10);
+ DB.settings.rest=(isNaN(r)||r<5)?120:r;
+ DB.settings.sound=$('#sSound').checked;
+ DB.settings.vibe=$('#sVibe').checked;
+ save();alert('Réglages enregistrés.');
+}
+function exportData(){
+ const blob=new Blob([JSON.stringify(DB,null,1)],{type:'application/json'});
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);
+ a.download='fittrack_sauvegarde_'+todayStr()+'.json';
+ a.click();URL.revokeObjectURL(a.href);
+}
+function importData(ev){
+ const file=ev.target.files[0];if(!file)return;
+ const rd=new FileReader();
+ rd.onload=()=>{
+  try{
+   const d=JSON.parse(rd.result);
+   if(!d.exercises||!d.foods)throw new Error('format');
+   DB=d;save();render();alert('Sauvegarde importée.');
+  }catch(e){alert('Fichier invalide.');}
+ };
+ rd.readAsText(file);
+}
+function resetData(){
+ if(!confirm('Tout effacer (séances, poids, aliments, journal) ?'))return;
+ DB=defaultDB();save();render();
+}
+
+/* ===================== MODALES + INIT ===================== */
+function openModal(h){$('#modal').innerHTML=h;$('#overlay').classList.remove('hidden');}
+function closeModal(){$('#overlay').classList.add('hidden');$('#modal').innerHTML='';}
+function overlayClick(e){if(e.target.id==='overlay')closeModal();}
+
+document.addEventListener('click',e=>{
+ const t=e.target,tip=$('#tip');
+ if(t.tagName==='circle'&&t.dataset.tip){
+  const r=t.getBoundingClientRect();
+  tip.textContent=t.dataset.tip;
+  tip.classList.remove('hidden');
+  tip.style.left=Math.max(6,Math.min(window.innerWidth-190,r.left-70))+'px';
+  tip.style.top=Math.max(6,r.top-44)+'px';
+ }else tip.classList.add('hidden');
+});
+window.addEventListener('resize',()=>Object.keys(CHARTS).forEach(drawChart));
+render();
+obsFlush(false);
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+ navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
