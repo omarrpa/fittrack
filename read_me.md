@@ -15,6 +15,12 @@ Application web progressive (PWA) 100 % hors-ligne : une fois installée sur le 
 
 ## Installation sur Android
 
+### APK (recommandé, v1.2)
+Télécharger le dernier `fittrack-*.apk` dans **Releases** du dépôt `omarrpa/fittrack` et l'installer. L'APK contient la même app web (dossier racine, copié dans `android/app/src/main/assets/www` à la compilation) ; un push sur `main` recompile et publie automatiquement. Les données d'une installation précédente se transfèrent par Exporter / Importer (JSON).
+
+### Site web (PWA)
+https://omarrpa.github.io/fittrack/
+
 L'installation PWA nécessite une URL HTTPS (limite navigateur, pas de l'app). Deux options gratuites, 3 minutes :
 
 ### Option A — Netlify Drop (le plus simple)

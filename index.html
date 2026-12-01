@@ -6,6 +6,7 @@
   Cree par : Omar Perez
   Genere le : 2026-07-12 15:31 UTC
   v1.1 : 2026-12-01 22:45 UTC, synchronisation Obsidian (notes quotidiennes via GitHub)
+  v1.2 : 2026-12-01 23:25 UTC, version APK (pont Android : export Téléchargements, vibration, écran allumé)
   Donnees stockees en local (localStorage), export/import JSON dans Reglages.
 -->
 <meta charset="UTF-8">
@@ -303,7 +304,7 @@ function startFromTemplate(id){
  save();wakeLock();render();
 }
 function startFree(){DB.activeSession={id:uid(),date:todayStr(),name:'Séance libre',entries:[]};save();wakeLock();render();}
-function wakeLock(){try{navigator.wakeLock&&navigator.wakeLock.request('screen');}catch(e){}}
+function wakeLock(on=true){try{if(window.Android&&Android.keepAwake){Android.keepAwake(on);return;}on&&navigator.wakeLock&&navigator.wakeLock.request('screen');}catch(e){}}
 function renderSession(el){
  const s=DB.activeSession;
  let h=`<div class="row mb"><div class="grow"><div class="big">${esc(s.name)}</div><div class="small muted">${frDY(s.date)} · valide une série pour lancer le repos (${fmt(DB.settings.rest)} s)</div></div></div>`;
@@ -358,9 +359,9 @@ function finishSession(){
  const s=DB.activeSession;
  const any=s.entries.some(e=>e.sets.some(x=>x.done&&x.w>0));
  if(!any&&!confirm('Aucune série validée. Terminer quand même ?'))return;
- DB.sessions.push(s);DB.activeSession=null;timerStop();save();render();obsQueue(s.date);
+ DB.sessions.push(s);DB.activeSession=null;timerStop();wakeLock(false);save();render();obsQueue(s.date);
 }
-function cancelSession(){if(!confirm('Abandonner la séance ? Les données de la séance seront perdues.'))return;DB.activeSession=null;timerStop();save();render();}
+function cancelSession(){if(!confirm('Abandonner la séance ? Les données de la séance seront perdues.'))return;DB.activeSession=null;timerStop();wakeLock(false);save();render();}
 
 /* ===================== TIMER DE REPOS ===================== */
 const T={end:0,total:0,int:null};
@@ -398,7 +399,7 @@ function beep(){
   });
  }catch(e){}
 }
-function vibe(){if(DB.settings.vibe&&navigator.vibrate)navigator.vibrate([300,120,300]);}
+function vibe(){if(!DB.settings.vibe)return;if(window.Android&&Android.vibrate){Android.vibrate('300,120,300');return;}if(navigator.vibrate)navigator.vibrate([300,120,300]);}
 </script>
 <script>
 "use strict";
@@ -986,6 +987,7 @@ function saveSettings(){
  save();alert('Réglages enregistrés.');
 }
 function exportData(){
+ if(window.Android&&Android.saveFile){Android.saveFile('fittrack_sauvegarde_'+todayStr()+'.json',JSON.stringify(DB,null,1));return;}
  const blob=new Blob([JSON.stringify(DB,null,1)],{type:'application/json'});
  const a=document.createElement('a');
  a.href=URL.createObjectURL(blob);
@@ -1027,7 +1029,8 @@ document.addEventListener('click',e=>{
 window.addEventListener('resize',()=>Object.keys(CHARTS).forEach(drawChart));
 render();
 obsFlush(false);
-if('serviceWorker' in navigator&&location.protocol==='https:'){
+if(DB.activeSession)wakeLock(true);
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.Android){
  navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
