@@ -1,0 +1,368 @@
+{
+ "format": "fittrack-templates",
+ "version": 1,
+ "program": "Upper / Lower, semaine A / semaine B",
+ "description": "4 séances par semaine (Haut, Bas, repos, Haut, Bas). Alterner semaine A et semaine B. Progression double : quand toutes les séries atteignent le haut de la fourchette à RIR 1-2, +2,5 kg (+1 à 2 kg en haltères). Échauffements non validés.",
+ "templates": [
+  {
+   "name": "A1 · Haut force",
+   "exercises": [
+    {
+     "name": "Développé couché",
+     "sets": 4,
+     "reps": "6-8",
+     "rest": 150,
+     "note": "RIR 1-2, chauffe 20×8 et 30×3 non validées"
+    },
+    {
+     "name": "Rowing barre",
+     "sets": 4,
+     "reps": "6-8",
+     "rest": 150,
+     "note": "RIR 1-2"
+    },
+    {
+     "name": "Développé haltères assis",
+     "sets": 3,
+     "reps": "8-10",
+     "rest": 120
+    },
+    {
+     "name": "Tirage vertical",
+     "sets": 3,
+     "reps": "8-10",
+     "rest": 120
+    },
+    {
+     "name": "Skull Crusher",
+     "sets": 3,
+     "reps": "10-12",
+     "rest": 90
+    },
+    {
+     "name": "Precher curl",
+     "sets": 3,
+     "reps": "10-12",
+     "rest": 90
+    }
+   ]
+  },
+  {
+   "name": "A2 · Bas squat",
+   "exercises": [
+    {
+     "name": "Squat",
+     "sets": 4,
+     "reps": "6-8",
+     "rest": 180,
+     "note": "RIR 1-2, chauffe 20×8 et 35×5 non validées"
+    },
+    {
+     "name": "SDT jambes tendues",
+     "sets": 3,
+     "reps": "8-10",
+     "rest": 150,
+     "note": "dos neutre, étirement ischios"
+    },
+    {
+     "name": "Leg extension",
+     "sets": 3,
+     "reps": "10-15",
+     "rest": 90
+    },
+    {
+     "name": "Leg curl",
+     "sets": 3,
+     "reps": "10-15",
+     "rest": 90
+    },
+    {
+     "name": "Mollets debout",
+     "sets": 4,
+     "reps": "10-15",
+     "rest": 60,
+     "note": "pause 1 s en bas"
+    },
+    {
+     "name": "Relevés de jambes",
+     "sets": 3,
+     "reps": "10-15",
+     "rest": 60
+    }
+   ]
+  },
+  {
+   "name": "A3 · Haut volume",
+   "exercises": [
+    {
+     "name": "Développé incliné haltères",
+     "sets": 3,
+     "reps": "8-12",
+     "rest": 120
+    },
+    {
+     "name": "Tractions",
+     "sets": 3,
+     "reps": "8-12",
+     "rest": 120,
+     "note": "assistée : réduire l'assistance quand 12 reps"
+    },
+    {
+     "name": "Fly",
+     "sets": 3,
+     "reps": "12-15",
+     "rest": 90
+    },
+    {
+     "name": "Tirage horizontal",
+     "sets": 3,
+     "reps": "10-12",
+     "rest": 90
+    },
+    {
+     "name": "Élévations latérales",
+     "sets": 4,
+     "reps": "12-20",
+     "rest": 60,
+     "note": "charge où 20 reps max"
+    },
+    {
+     "name": "Corde",
+     "sets": 3,
+     "reps": "12-15",
+     "rest": 60
+    },
+    {
+     "name": "Incline curl",
+     "sets": 3,
+     "reps": "10-15",
+     "rest": 60
+    }
+   ]
+  },
+  {
+   "name": "A4 · Bas hanches",
+   "exercises": [
+    {
+     "name": "Hip thrust",
+     "sets": 4,
+     "reps": "8-12",
+     "rest": 120,
+     "note": "pause 1 s en haut",
+     "part": "Jambes"
+    },
+    {
+     "name": "Presse à cuisses",
+     "sets": 3,
+     "reps": "10-15",
+     "rest": 120
+    },
+    {
+     "name": "Leg curl",
+     "sets": 3,
+     "reps": "12-15",
+     "rest": 90
+    },
+    {
+     "name": "Abductor",
+     "sets": 2,
+     "reps": "12-20",
+     "rest": 60
+    },
+    {
+     "name": "Adductor",
+     "sets": 2,
+     "reps": "12-20",
+     "rest": 60
+    },
+    {
+     "name": "Mollets debout",
+     "sets": 3,
+     "reps": "12-20",
+     "rest": 60
+    }
+   ]
+  },
+  {
+   "name": "B1 · Haut force",
+   "exercises": [
+    {
+     "name": "Développé militaire",
+     "sets": 4,
+     "reps": "6-8",
+     "rest": 150,
+     "note": "RIR 1-2, gainage serré"
+    },
+    {
+     "name": "Tractions",
+     "sets": 4,
+     "reps": "6-10",
+     "rest": 150
+    },
+    {
+     "name": "Développé couché",
+     "sets": 3,
+     "reps": "8-10",
+     "rest": 120
+    },
+    {
+     "name": "Rowing barre",
+     "sets": 3,
+     "reps": "8-10",
+     "rest": 120
+    },
+    {
+     "name": "Extension nuque haltère",
+     "sets": 3,
+     "reps": "10-12",
+     "rest": 90
+    },
+    {
+     "name": "Curl barre",
+     "sets": 3,
+     "reps": "8-12",
+     "rest": 90
+    }
+   ]
+  },
+  {
+   "name": "B2 · Bas squat + SDT",
+   "exercises": [
+    {
+     "name": "Squat",
+     "sets": 3,
+     "reps": "8-10",
+     "rest": 150,
+     "note": "charge un peu plus légère que A2"
+    },
+    {
+     "name": "Soulevé de terre",
+     "sets": 3,
+     "reps": "5",
+     "rest": 180,
+     "note": "nouveau : apprendre avec une charge légère, dos neutre"
+    },
+    {
+     "name": "Fentes",
+     "sets": 3,
+     "reps": "10-12",
+     "rest": 90,
+     "note": "reps par jambe"
+    },
+    {
+     "name": "Leg extension",
+     "sets": 3,
+     "reps": "12-15",
+     "rest": 60
+    },
+    {
+     "name": "Leg curl",
+     "sets": 3,
+     "reps": "10-15",
+     "rest": 90
+    },
+    {
+     "name": "Mollets debout",
+     "sets": 4,
+     "reps": "10-15",
+     "rest": 60
+    }
+   ]
+  },
+  {
+   "name": "B3 · Haut volume",
+   "exercises": [
+    {
+     "name": "Développé incliné haltères",
+     "sets": 4,
+     "reps": "8-10",
+     "rest": 120
+    },
+    {
+     "name": "Tirage vertical",
+     "sets": 4,
+     "reps": "10-12",
+     "rest": 90
+    },
+    {
+     "name": "Écarté poulie",
+     "sets": 3,
+     "reps": "12-15",
+     "rest": 60
+    },
+    {
+     "name": "Tirage horizontal",
+     "sets": 3,
+     "reps": "12-15",
+     "rest": 90
+    },
+    {
+     "name": "Lateral raise",
+     "sets": 4,
+     "reps": "15-20",
+     "rest": 60
+    },
+    {
+     "name": "Reverse fly",
+     "sets": 3,
+     "reps": "15-20",
+     "rest": 60
+    },
+    {
+     "name": "Curl marteau",
+     "sets": 3,
+     "reps": "10-12",
+     "rest": 60
+    }
+   ]
+  },
+  {
+   "name": "B4 · Bas hanches",
+   "exercises": [
+    {
+     "name": "Hip thrust",
+     "sets": 4,
+     "reps": "8-12",
+     "rest": 120,
+     "part": "Jambes"
+    },
+    {
+     "name": "Presse à cuisses",
+     "sets": 4,
+     "reps": "10-15",
+     "rest": 120
+    },
+    {
+     "name": "SDT jambes tendues",
+     "sets": 3,
+     "reps": "10-12",
+     "rest": 120
+    },
+    {
+     "name": "Abductor",
+     "sets": 2,
+     "reps": "12-20",
+     "rest": 60
+    },
+    {
+     "name": "Adductor",
+     "sets": 2,
+     "reps": "12-20",
+     "rest": 60
+    },
+    {
+     "name": "Mollets debout",
+     "sets": 3,
+     "reps": "12-20",
+     "rest": 60
+    },
+    {
+     "name": "Gainage (sec)",
+     "sets": 3,
+     "reps": "30-60 s",
+     "rest": 60
+    }
+   ]
+  }
+ ]
+}

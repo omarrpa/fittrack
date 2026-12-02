@@ -85,3 +85,15 @@ flowchart LR
 3. Le token est stocké à part (`localStorage fittrack_obsidian`) et n'apparaît pas dans l'export JSON.
 
 Le service worker passe en `fittrack-v2` et ignore les requêtes vers d'autres domaines (API GitHub jamais mise en cache).
+
+## Séances types : objectifs et fichiers (v1.3)
+
+Chaque exercice d'une séance type peut porter `reps` (fourchette), `rest` (repos en s, remplace le réglage global) et `note` ; ils s'affichent pendant la séance (« Objectif : 4 × 6-8 · repos 2:30 »). Séance d'entraînement > **Importer des séances types** accepte :
+
+```json
+{"format":"fittrack-templates","version":1,"templates":[
+  {"name":"A1 · Haut force","exercises":[
+    {"name":"Développé couché","part":"Pectoraux","sets":4,"reps":"6-8","rest":150,"note":"RIR 1-2"}]}]}
+```
+
+Les exercices sont reconnus par leur nom (accents et majuscules ignorés) ; un exercice inconnu est ajouté à la bibliothèque avec `part`. Une séance type du même nom est remplacée. Une sauvegarde complète est aussi acceptée (seules ses séances types sont importées). Programme fourni : `programas/upper-lower-AB.json`.

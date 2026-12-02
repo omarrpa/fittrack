@@ -7,6 +7,7 @@
   Genere le : 2026-07-12 15:31 UTC
   v1.1 : 2026-12-01 22:45 UTC, synchronisation Obsidian (notes quotidiennes via GitHub)
   v1.2 : 2026-12-01 23:25 UTC, version APK (pont Android : export Téléchargements, vibration, écran allumé)
+  v1.3 : 2026-12-02 22:40 UTC, objectifs reps/repos/notes par exercice, import/export de séances types (JSON)
   Donnees stockees en local (localStorage), export/import JSON dans Reglages.
 -->
 <meta charset="UTF-8">
@@ -224,10 +225,11 @@ function lastSets(exId){
 function renderTrain(el){
  if(DB.activeSession)return renderSession(el);
  let h='<div class="row"><button class="btn acc grow" onclick="openTplEditor()">Nouvelle séance type</button><button class="btn ghost" onclick="startFree()">Séance libre</button></div>';
+ h+='<div class="row"><label class="btn ghost sm grow" style="text-align:center">Importer des séances types<input type="file" accept=".json,application/json" style="display:none" onchange="importTemplates(event)"></label><button class="btn ghost sm" onclick="exportTemplates()">Exporter</button></div>';
  h+='<h2 class="sec">Séances types</h2>';
  if(!DB.templates.length)h+='<div class="empty">Crée une séance type (ex. Push, Pull, Legs) composée de tes exercices, puis lance-la en un clic.</div>';
  DB.templates.forEach(t=>{
-  h+=`<div class="card row"><div class="grow"><b>${esc(t.name)}</b><div class="small muted">${t.exercises.map(x=>esc((exoById(x.exerciseId)||{}).name||'?')).join(' · ')}</div></div>
+  h+=`<div class="card row"><div class="grow"><b>${esc(t.name)}</b><div class="small muted">${t.exercises.map(x=>esc((exoById(x.exerciseId)||{}).name||'?')+(x.reps?' '+esc(x.sets+'×'+x.reps):'')).join(' · ')}</div></div>
   <button class="icob" onclick="openTplEditor('${t.id}')">${IC.edit}</button>
   <button class="icob" onclick="delTemplate('${t.id}')">${IC.trash}</button>
   <button class="btn sm acc" onclick="startFromTemplate('${t.id}')">Go</button></div>`;
@@ -270,9 +272,12 @@ function drawTplEditor(){
  if(!editingTpl.exercises.length)h+='<div class="empty small">Aucun exercice pour l\'instant.</div>';
  editingTpl.exercises.forEach((x,i)=>{
   const ex=exoById(x.exerciseId);
-  h+=`<div class="row mb"><div class="grow">${esc(ex?ex.name:'?')}<div class="small muted">${esc(ex?ex.part:'')}</div></div>
+  h+=`<div class="card" style="padding:10px"><div class="row"><div class="grow">${esc(ex?ex.name:'?')}<div class="small muted">${esc(ex?ex.part:'')}</div></div>
    <button class="icob" onclick="tplSets(${i},-1)">−</button><div class="mono" style="width:22px;text-align:center">${x.sets}</div><button class="icob" onclick="tplSets(${i},1)">+</button>
-   <button class="icob" onclick="tplRemove(${i})">${IC.x}</button></div>`;
+   <button class="icob" onclick="tplRemove(${i})">${IC.x}</button></div>
+   <div class="row" style="gap:6px;margin-top:6px"><input class="mono" style="width:30%" placeholder="reps 8-10" value="${esc(x.reps||'')}" oninput="tplField(${i},'reps',this.value)">
+   <input class="mono" style="width:24%" inputmode="numeric" placeholder="repos s" value="${x.rest||''}" oninput="tplField(${i},'rest',this.value)">
+   <input class="grow" placeholder="note (RIR, tempo...)" value="${esc(x.note||'')}" oninput="tplField(${i},'note',this.value)"></div></div>`;
  });
  h+=`<button class="btn ghost full" onclick="tplAddExo()">+ Ajouter un exercice</button>
  <button class="btn acc full" onclick="saveTemplate()">Enregistrer</button>
@@ -280,6 +285,7 @@ function drawTplEditor(){
  openModal(h);
 }
 function tplSets(i,d){editingTpl.exercises[i].sets=Math.max(1,editingTpl.exercises[i].sets+d);editingTpl.name=$('#tplName').value;drawTplEditor();}
+function tplField(i,k,v){const x=editingTpl.exercises[i];if(k==='rest'){const n=parseInt(v,10);if(n>0)x.rest=n;else delete x.rest;}else if(v.trim())x[k]=v.trim();else delete x[k];}
 function tplRemove(i){editingTpl.name=$('#tplName').value;editingTpl.exercises.splice(i,1);drawTplEditor();}
 function tplAddExo(){editingTpl.name=$('#tplName').value;openPicker('exo',id=>{editingTpl.exercises.push({exerciseId:id,sets:3});drawTplEditor();});}
 function saveTemplate(){
@@ -293,14 +299,20 @@ function saveTemplate(){
 function delTemplate(id){if(!confirm('Supprimer cette séance type ?'))return;DB.templates=DB.templates.filter(t=>t.id!==id);save();render();}
 
 /* --- session active --- */
-function newEntry(exId,nSets){
+function newEntry(exId,nSets,tpl){
  const prev=lastSets(exId);
- const sets=prev?prev.map(s=>({w:s.w,r:s.r,done:false})):Array.from({length:nSets||3},()=>({w:'',r:'',done:false}));
- return {exerciseId:exId,sets};
+ let sets;
+ if(tpl&&nSets){
+  const top=prev&&prev.length?prev.reduce((a,b)=>(Number(b.w)||0)>=(Number(a.w)||0)?b:a):null;
+  sets=Array.from({length:nSets},()=>({w:top?top.w:'',r:top?top.r:'',done:false}));
+ }else sets=prev?prev.map(s=>({w:s.w,r:s.r,done:false})):Array.from({length:nSets||3},()=>({w:'',r:'',done:false}));
+ const e={exerciseId:exId,sets};
+ if(tpl){if(tpl.reps)e.reps=tpl.reps;if(tpl.rest)e.rest=tpl.rest;if(tpl.note)e.note=tpl.note;}
+ return e;
 }
 function startFromTemplate(id){
  const t=DB.templates.find(x=>x.id===id);if(!t)return;
- DB.activeSession={id:uid(),date:todayStr(),name:t.name,entries:t.exercises.map(x=>newEntry(x.exerciseId,x.sets))};
+ DB.activeSession={id:uid(),date:todayStr(),name:t.name,entries:t.exercises.map(x=>newEntry(x.exerciseId,x.sets,x))};
  save();wakeLock();render();
 }
 function startFree(){DB.activeSession={id:uid(),date:todayStr(),name:'Séance libre',entries:[]};save();wakeLock();render();}
@@ -312,6 +324,7 @@ function renderSession(el){
   const ex=exoById(e.exerciseId);
   const prev=lastSets(e.exerciseId);
   h+=`<div class="card"><div class="row mb"><div class="grow"><b>${esc(ex?ex.name:'?')}</b>
+   ${e.reps||e.rest||e.note?`<div class="small" style="color:var(--yellow)">Objectif : ${e.sets.length} × ${esc(e.reps||'?')}${e.rest?' · repos '+Math.floor(e.rest/60)+':'+String(e.rest%60).padStart(2,'0'):''}${e.note?' · '+esc(e.note):''}</div>`:''}
    ${prev?`<div class="small muted mono">Dernier : ${prev.map(x=>fmt(x.w,1)+'×'+x.r).join('  ')}</div>`:''}</div>
    <button class="icob" onclick="removeEntry(${ei})">${IC.x}</button></div>
    <div class="setrow small muted"><div class="idx">#</div><div style="text-align:center">kg</div><div style="text-align:center">reps</div><div></div></div>`;
@@ -343,7 +356,7 @@ function validateSet(ei,si){
  const v=readSet(ei,si);st.w=v.w;st.r=v.r;
  if(!st.done){
   if(st.w===''||st.r===''){alert('Renseigne le poids et les répétitions.');return;}
-  st.done=true;startRest();
+  st.done=true;startRest(DB.activeSession.entries[ei].rest);
  }else{st.done=false;}
  save();renderSession($('#view'));
 }
@@ -365,8 +378,8 @@ function cancelSession(){if(!confirm('Abandonner la séance ? Les données de la
 
 /* ===================== TIMER DE REPOS ===================== */
 const T={end:0,total:0,int:null};
-function startRest(){
- T.total=Math.max(5,Number(DB.settings.rest)||120);
+function startRest(sec){
+ T.total=Math.max(5,Number(sec)||Number(DB.settings.rest)||120);
  T.end=Date.now()+T.total*1000;
  $('#timerBar').classList.remove('hidden');
  if(T.int)clearInterval(T.int);
@@ -977,7 +990,7 @@ function renderSettings(el){
   <button class="btn full" style="margin-top:0" onclick="exportData()">Exporter les données (JSON)</button>
   <label class="btn ghost full" style="display:block;text-align:center">Importer une sauvegarde<input type="file" accept=".json" style="display:none" onchange="importData(event)"></label>
   <button class="btn dgr full" onclick="resetData()">Réinitialiser l'application</button></div>
- <div class="small muted" style="text-align:center;margin-top:16px">FitTrack v1.1 — hors-ligne, envoi uniquement vers ton dépôt GitHub si configuré</div>`;
+ <div class="small muted" style="text-align:center;margin-top:16px">FitTrack v1.3 — hors-ligne, envoi uniquement vers ton dépôt GitHub si configuré</div>`;
 }
 function saveSettings(){
  const r=parseInt($('#sRest').value,10);
@@ -1005,6 +1018,52 @@ function importData(ev){
   }catch(e){alert('Fichier invalide.');}
  };
  rd.readAsText(file);
+}
+/* --- import / export de seances types (format fittrack-templates) --- */
+function normName(n){return String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();}
+function templatesFromFile(d){
+ if(d&&d.format==='fittrack-templates'&&Array.isArray(d.templates))return d.templates;
+ if(d&&Array.isArray(d.templates)&&Array.isArray(d.exercises)){
+  const byId=Object.fromEntries(d.exercises.map(e=>[e.id,e]));
+  return d.templates.map(t=>({name:t.name,exercises:t.exercises.map(x=>Object.assign({},x,{name:(byId[x.exerciseId]||{}).name,part:(byId[x.exerciseId]||{}).part}))}));
+ }
+ throw new Error('format');
+}
+function importTemplates(ev){
+ const file=ev.target.files[0];if(!file)return;
+ const rd=new FileReader();
+ rd.onload=()=>{
+  let list;
+  try{list=templatesFromFile(JSON.parse(rd.result));}catch(e){alert('Fichier invalide : séances types FitTrack (JSON) attendues.');return;}
+  const exists=list.filter(t=>DB.templates.some(x=>normName(x.name)===normName(t.name)));
+  if(!confirm(list.length+' séance(s) type(s) à importer'+(exists.length?', dont '+exists.length+' remplacée(s) ('+exists.map(t=>t.name).join(', ')+')':'')+'. Continuer ?'))return;
+  let nEx=0;
+  const findEx=(name,part)=>{
+   let e=DB.exercises.find(x=>normName(x.name)===normName(name));
+   if(!e){e={id:uid(),name:String(name).trim(),part:part||'Autre'};DB.exercises.push(e);nEx++;}
+   return e.id;
+  };
+  list.forEach(t=>{
+   if(!t||!t.name||!Array.isArray(t.exercises))return;
+   const tpl={name:String(t.name).trim(),exercises:t.exercises.filter(x=>x&&x.name).map(x=>{
+    const o={exerciseId:findEx(x.name,x.part),sets:Math.max(1,parseInt(x.sets,10)||3)};
+    if(x.reps)o.reps=String(x.reps);if(parseInt(x.rest,10)>0)o.rest=parseInt(x.rest,10);if(x.note)o.note=String(x.note);
+    return o;})};
+   const i=DB.templates.findIndex(x=>normName(x.name)===normName(tpl.name));
+   if(i>=0){tpl.id=DB.templates[i].id;DB.templates[i]=tpl;}else{tpl.id=uid();DB.templates.push(tpl);}
+  });
+  save();render();
+  alert(list.length+' séance(s) type(s) importée(s)'+(nEx?', '+nEx+' exercice(s) ajouté(s) à la bibliothèque':'')+'.');
+ };
+ rd.readAsText(file);ev.target.value='';
+}
+function exportTemplates(){
+ const out={format:'fittrack-templates',version:1,exported:todayStr(),templates:DB.templates.map(t=>({name:t.name,exercises:t.exercises.map(x=>{
+  const e=exoById(x.exerciseId)||{};const o={name:e.name||'?',part:e.part||'',sets:x.sets};
+  if(x.reps)o.reps=x.reps;if(x.rest)o.rest=x.rest;if(x.note)o.note=x.note;return o;})}))};
+ const name='fittrack_seances_types_'+todayStr()+'.json',txt=JSON.stringify(out,null,1);
+ if(window.Android&&Android.saveFile){Android.saveFile(name,txt);return;}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;a.click();URL.revokeObjectURL(a.href);
 }
 function resetData(){
  if(!confirm('Tout effacer (séances, poids, aliments, journal) ?'))return;
